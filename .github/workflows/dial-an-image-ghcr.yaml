@@ -85,8 +85,20 @@ permissions:
   packages: write
 
 jobs:
+  # Refuse a pair that is known not to build, before a runner spends an hour on it.
+  check-inputs:
+    name: Check inputs
+    runs-on: ubuntu-latest
+    steps:
+      - name: gcc16 needs mpich
+        if: ${{ inputs.compiler == 'gcc16' && inputs.mpi == 'openmpi' }}
+        run: |
+          echo "::error::gcc16 does not build Open MPI 5.0.10 (the matrix excludes the pair); choose mpi=mpich"
+          exit 1
+
   build-image:
     name: Build
+    needs: check-inputs
     uses: ./.github/workflows/build-hpc-dev-image-ghcr.yaml
     with:
       os: ${{ inputs.os }}
