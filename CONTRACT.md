@@ -24,8 +24,8 @@ ghcr.io/ncar/hpcdev-<arch>:<os>-<compiler>-<mpi>[-<gpu>][-conda]-<YY.MM>
 
 - `<arch>` is `x86_64` or `aarch64`.
 - `<compiler>` is the matrix's name for it: `gcc` is the distribution's own
-  gcc, `gcc14` is gcc 14 built from source, and `oneapi`, `nvhpc` and `aocc`
-  are what they say.
+  gcc, `gccNN` (`gcc14`, `gcc16`) is gcc NN built from source, and `oneapi`,
+  `nvhpc` and `aocc` are what they say.
 - `<gpu>` is absent for CPU-only images, otherwise `cuda`. Section 5 says
   what a `-cuda` image adds.
 - `-conda` is present only when the image carries Miniforge. Images are built
