@@ -31,17 +31,22 @@ on:
         required: false
         default: false
 
-      # gcc14 is gcc 14.3.0 built from source, as in the matrix.  It was "gcc",
-      # which built the Dockerfile's default (13.3.0) and published it under
-      # the same tag as the distribution's own gcc (os-gcc's label is "gcc").
+      # gcc14 and gcc16 are gcc built from source, at the matrix's versions
+      # (14.3.0, 16.1.0); keep them in step with matrix-build-images-ghcr.yaml.
+      # The choice names the version so that the tag (leap-gcc16-mpich) does:
+      # one tag means one build.  gcc14 was once "gcc", which built the
+      # Dockerfile's default (13.3.0) and published it under the same tag as
+      # the distribution's own gcc (os-gcc's label is "gcc").
+      # gcc16 does not build Open MPI 5.0.10 (the matrix excludes it): use mpich.
       compiler:
-        description: "Compiler (os-gcc = the distribution's gcc; gcc14 = 14.3.0 from source)"
+        description: "Compiler (os-gcc = the distribution's gcc; gcc14, gcc16 = 14.3.0, 16.1.0 from source)"
         type: choice
         required: true
         default: os-gcc
         options:
           - os-gcc
           - gcc14
+          - gcc16
           - oneapi
           - aocc
           - nvhpc
@@ -94,8 +99,8 @@ jobs:
       publish: ${{ inputs.publish }}
       extra_build_args: |
         BASE_OS=${{ inputs.os }}
-        COMPILER_FAMILY=${{ inputs.compiler == 'gcc14' && 'gcc' || inputs.compiler }}
-        GCC_VERSION=14.3.0
+        COMPILER_FAMILY=${{ (inputs.compiler == 'gcc14' || inputs.compiler == 'gcc16') && 'gcc' || inputs.compiler }}
+        GCC_VERSION=${{ inputs.compiler == 'gcc16' && '16.1.0' || '14.3.0' }}
         MARCH_FLAGS=${{ inputs.compiler == 'nvhpc' && inputs.arch == 'x86_64' && '-tp=x86-64-v3' || '' }}
         MPI_FAMILY=${{ inputs.mpi }}
         MPI_PREREQ=${{ inputs.cuda && 'cuda' || 'compilers' }}
