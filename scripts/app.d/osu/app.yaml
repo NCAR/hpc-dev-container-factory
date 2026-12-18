@@ -15,8 +15,14 @@ requires:
   min_ranks: 2
 
 figures_of_merit:
-  latency_us: {units: us, better: lower}
-  msg_bytes:  {units: B, better: higher, note: "the size latency_us was measured at"}
+  latency_us:      {units: us, better: lower, note: "at the largest size; a latency benchmark"}
+  bandwidth_mbps:  {units: MB/s, better: higher, note: "at the largest size; a bandwidth benchmark (osu_bw, osu_bibw, osu_mbw_mr)"}
+  messages_per_s:  {units: 1/s, better: higher, note: "at the largest size; osu_mbw_mr"}
+  msg_bytes:       {units: B, better: higher, note: "the largest size, where the figures above were measured"}
+  latency_us_small:     {units: us, better: lower, note: "at the smallest size"}
+  bandwidth_mbps_small: {units: MB/s, better: higher, note: "at the smallest size"}
+  messages_per_s_small: {units: 1/s, better: higher, note: "at the smallest size"}
+  small_msg_bytes: {units: B, better: lower, note: "the smallest size, where the *_small figures were measured"}
   wall_s:     {units: s, better: lower, provided_by: runner}
 
 success_criteria:
@@ -32,9 +38,13 @@ notes: |
   built without its CUDA kernels, so point-to-point managed buffers (MD, MH)
   are refused there.
 
-  latency_us is reported at the LARGEST message size in the sweep, which is
-  where fabric bandwidth dominates and where the container-versus-host MPI
-  question actually bites.  The smaller sizes are in app.out.
+  extract names each figure for the column OSU's header gives it: a latency
+  benchmark reports latency_us, a bandwidth one bandwidth_mbps (and osu_mbw_mr
+  messages_per_s too), so primary_fom, latency_us, is absent from a bandwidth
+  cell and collect ranks bandwidth_mbps there, higher first.  Each is given at
+  the LARGEST message size in the sweep, where fabric bandwidth dominates and
+  the container-versus-host MPI question bites, and with a _small suffix at the
+  SMALLEST, where the software stack does.  The sizes between are in app.out.
 
   This is a pure-MPI benchmark: it ignores OMP_NUM_THREADS, so a thread sweep
   measures nothing here.  Rank count is the axis that matters.

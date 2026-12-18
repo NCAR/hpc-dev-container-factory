@@ -10,19 +10,53 @@
 #     ...
 #     1048576              5023.11
 #
-# The last row is the largest message size, which is the one that measures the
-# fabric rather than the software stack.
+# The metric is named for what the header says the column holds, not for the
+# default benchmark: `Avg Latency(us)` or `Latency (us)` is latency_us,
+# `Bandwidth (MB/s)` or `MB/s` is bandwidth_mbps, and osu_mbw_mr's
+# `Messages/s` is messages_per_s.  A column this does not know -- `-f`'s Min,
+# Max and Iterations among them -- gives no metric rather than a misnamed one.
+#
+# Each is given at two sizes: the largest, which measures the fabric rather
+# than the software stack (msg_bytes, latency_us, ...), and the smallest, which
+# measures the stack (small_msg_bytes, latency_us_small, ...).
 #-------------------------------------------------------------------------------
 rundir="${1:-${HPCRUN_RUNDIR:-.}}"
 cd "${rundir}" 2>/dev/null || exit 0
 [ -f app.out ] || exit 0
 
-last="$(grep -E '^[0-9]+[[:space:]]+[0-9.]+' app.out 2>/dev/null | tail -1)"
-[ -n "${last}" ] || exit 0        # no table: a missing metric, not a failed run
+# The last table in app.out, from its `# Size` header on.  No table: a missing
+# metric, not a failed run, so nothing is printed and the exit is still 0.
+awk '
+    /^# Size/ { header = $0; n = 0; next }
+    header != "" && /^[0-9]+[[:space:]]+[0-9.]+/ { row[++n] = $0 }
+    END {
+        if (header == "" || n == 0) exit
+        # Columns are two or more spaces apart; one space can sit inside a
+        # name, as in "Bandwidth (MB/s)".
+        sub(/^# */, "", header)
+        ncol = split(header, col, /  +/)
+        for (i = 2; i <= ncol; i++) {
+            c = col[i]
+            if      (c ~ /^(Min|Max) |Iterations/) key[i] = ""
+            else if (c ~ /Latency/)                key[i] = "latency_us"
+            else if (c ~ /Messages\/s/)             key[i] = "messages_per_s"
+            else if (c ~ /Bandwidth|MB\/s/)         key[i] = "bandwidth_mbps"
+            else                                    key[i] = ""
+        }
+        split(row[n], big, /[ \t]+/)
+        split(row[1], small, /[ \t]+/)
+        print "msg_bytes=" big[1]
+        for (i = 2; i <= ncol; i++)
+            if (key[i] != "" && big[i] != "") print key[i] "=" big[i]
+        if (n > 1) {
+            print "small_msg_bytes=" small[1]
+            for (i = 2; i <= ncol; i++)
+                if (key[i] != "" && small[i] != "") print key[i] "_small=" small[i]
+        }
+    }' app.out 2>/dev/null
 
-echo "msg_bytes=$(printf '%s\n' "${last}" | awk '{print $1}')"
-echo "latency_us=$(printf '%s\n' "${last}" | awk '{print $2}')"
-
-name="$(sed -n 's/^# OSU MPI \(.*\) Test.*/\1/p' app.out 2>/dev/null | head -1)"
-[ -n "${name}" ] && echo "benchmark=$(printf '%s' "${name}" | tr ' ' '_')"
+# The title: `# OSU MPI Latency Test v7.5`, or `# OSU MPI-CUDA Bandwidth Test
+# v7.5` when the buffers are on the device.
+name="$(sed -n 's/^# OSU MPI[-A-Za-z]* \(.*\) Test.*/\1/p' app.out 2>/dev/null | head -1)"
+[ -n "${name}" ] && echo "benchmark=$(printf '%s' "${name}" | tr -s ' /' '_')"
 exit 0

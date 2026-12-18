@@ -101,6 +101,10 @@ involved.
 - **OSU Micro-Benchmarks, with their app contract at `/container/app.d/osu/`**
   (`app.yaml`, `launch`, `extract`), added when an image is published. The app
   contract itself is described in `/container/extras/app.d/README.md`.
+  `extract` names each figure for the column OSU's table gives it --
+  `latency_us`, `bandwidth_mbps`, `messages_per_s` -- at the largest message
+  size (`msg_bytes`), and again with a `_small` suffix at the smallest
+  (`small_msg_bytes`); `app.yaml` declares each one's direction.
 
 ## 4. Libraries
 
