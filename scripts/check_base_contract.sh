@@ -152,6 +152,18 @@ if [ -f "${osu}/app.yaml" ] && [ -x "${osu}/launch" ] && [ -x "${osu}/extract" ]
         else
             fail "OSU app contract names a binary that is not there: ${bin}"
         fi
+        # extract names a figure for its column, so a bandwidth is not
+        # recorded, and ranked, as a latency.
+        mkdir -p "${work}/osu"
+        printf '%s\n' '# OSU MPI-CUDA Bandwidth Test v7.5' '# Size      Bandwidth (MB/s)' \
+            '8                       0.96' '4194304             88038.47' > "${work}/osu/app.out"
+        got="$("${osu}/extract" "${work}/osu" | tr '\n' ' ')"
+        want='msg_bytes=4194304 bandwidth_mbps=88038.47 small_msg_bytes=8 bandwidth_mbps_small=0.96 benchmark=Bandwidth '
+        if [ "${got}" = "${want}" ]; then
+            pass "OSU extract names a bandwidth table's figure bandwidth_mbps"
+        else
+            fail "OSU extract on a bandwidth table: got '${got}', want '${want}'"
+        fi
     fi
 elif [ "${published}" = 1 ]; then
     fail "no OSU app contract at ${osu} (app.yaml, launch, extract)"
